@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Matemātikas piedzīvojums — 1. klasei</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+            min-height: 100vh;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        h1, h2, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* 3D spēļu pogu efekti */
+        .btn-3d {
+            transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18), 0 10px 18px rgba(0, 0, 0, 0.1);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18), 0 3px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-3d:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Rūtiņu/līniju burtnīcas fons 4. līmenim */
+        .notebook-paper {
+            background-color: #ffffff;
+            background-image: linear-gradient(#dbeafe 1px, transparent 1px);
+            background-size: 100% 28px;
+            box-shadow: inset 0 0 0 2px #bfdbfe, 0 8px 20px rgba(30, 58, 138, 0.08);
+        }
+
+        /* Svītriņas (desmiti) un aplīši (vieni) */
+        .ten-stick {
+            width: 8px;
+            height: 54px;
+            background: linear-gradient(180deg, #4f46e5 0%, #3730a3 100%);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 2px 4px rgba(55, 48, 163, 0.25);
+        }
+        .ten-stick:hover {
+            transform: scaleY(1.08);
+        }
+        .ten-stick.counted {
+            background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+            transform: scaleY(1.12);
+            box-shadow: 0 0 10px rgba(249, 115, 22, 0.6);
+        }
+
+        .one-dot {
+            width: 22px;
+            height: 22px;
+            border: 4px solid #0284c7;
+            background-color: #e0f2fe;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .one-dot:hover {
+            transform: scale(1.15);
+        }
+        .one-dot.counted {
+            border-color: #16a34a;
+            background-color: #4ade80;
+            transform: scale(1.18);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+        }
+
+        /* Aktīvā ievades lodziņa pulsācija */
+        .active-slot {
+            border-color: #f59e0b !important;
+            background-color: #fef3c7 !important;
+            box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35);
+            animation: pulseSlot 1.4s infinite;
+        }
+
+        @keyframes pulseSlot {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+
+        /* Kratīšanās animācija kļūdas gadījumā */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.45s ease-in-out;
+        }
+
+        /* Lēciena animācija pareizai atbildei */
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            70% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Konfeti audekls */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-5">
+
+    <!-- Konfeti animācijas audekls -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Augšējā josla (Header) -->
+    <header class="w-full max-w-4xl flex items-center justify-between bg-white/90 backdrop-blur-md rounded-3xl px-4 py-3 shadow-md border-2 border-white">
+        <button id="home-btn" onclick="goHome()" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white font-bold px-4 py-2 rounded-2xl flex items-center gap-2 text-base sm:text-lg">
+            <span>🏠</span>
+            <span class="hidden sm:inline">Sākums</span>
+        </button>
+
+        <div class="flex items-center gap-3 sm:gap-5">
+            <!-- Kopējās zvaigznes -->
+            <div class="bg-amber-100 border-2 border-amber-300 px-3 sm:px-4 py-1.5 rounded-2xl flex items-center gap-2">
+                <span class="text-2xl">⭐</span>
+                <span id="total-stars" class="font-display font-bold text-xl sm:text-2xl text-amber-700">0</span>
+            </div>
+
+            <!-- Skaņas poga -->
+            <button id="sound-toggle" onclick="toggleSound()" class="btn-3d bg-purple-500 hover:bg-purple-400 text-white w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-xl sm:text-2xl" title="Ieslēgt / izslēgt skaņu">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Galvenais spēles konteiners -->
+    <main class="w-full max-w-4xl flex-1 flex flex-col items-center justify-center my-4">
+
+        <!-- 1. SĀKUMA EKRĀNS (Līmeņu izvēle) -->
+        <section id="home-screen" class="w-full animate-pop">
+            <div class="text-center mb-6 sm:mb-8">
+                <div class="inline-block bg-white/90 px-5 py-1.5 rounded-full text-sky-600 font-extrabold text-sm sm:text-base shadow-sm mb-2">
+                    🚀 1. KLASES MATEMĀTIKA
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-bold text-slate-800 drop-shadow-sm">
+                    Matemātikas piedzīvojums!
+                </h1>
+                <p class="text-slate-600 font-bold text-base sm:text-xl mt-2">
+                    Izvēlies līmeni un krāj zvaigznītes! 🌟
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                <!-- 1. līmenis -->
+                <button onclick="startLevel(1)" class="btn-3d bg-gradient-to-br from-emerald-400 to-green-500 text-white rounded-3xl p-5 sm:p-6 text-left flex items-center justify-between border-4 border-emerald-200">
+                    <div>
+                        <div class="bg-white/25 inline-block px-3 py-0.5 rounded-full text-sm font-extrabold mb-1">1. LĪMENIS</div>
+                        <h2 class="text-2xl sm:text-3xl font-bold">Saskaitīšana</h2>
+                        <p class="text-emerald-50 font-bold text-base sm:text-lg mt-1">Skaitļi līdz 10 (piem., 3 + 4)</p>
+                        <div id="stars-lvl-1" class="mt-2 text-lg">☆☆☆</div>
+                    </div>
+                    <div class="text-5xl sm:text-6xl bg-white/20 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-display font-bold">
+                        +
+                    </div>
+                </button>
+
+                <!-- 2. līmenis -->
+                <button onclick="startLevel(2)" class="btn-3d bg-gradient-to-br from-sky-400 to-blue-500 text-white rounded-3xl p-5 sm:p-6 text-left flex items-center justify-between border-4 border-sky-200">
+                    <div>
+                        <div class="bg-white/25 inline-block px-3 py-0.5 rounded-full text-sm font-extrabold mb-1">2. LĪMENIS</div>
+                        <h2 class="text-2xl sm:text-3xl font-bold">Atņemšana</h2>
+                        <p class="text-sky-50 font-bold text-base sm:text-lg mt-1">Skaitļi līdz 10 (piem., 8 − 3)</p>
+                        <div id="stars-lvl-2" class="mt-2 text-lg">☆☆☆</div>
+                    </div>
+                    <div class="text-5xl sm:text-6xl bg-white/20 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-display font-bold">
+                        −
+                    </div>
+                </button>
+
+                <!-- 3. līmenis -->
+                <button onclick="startLevel(3)" class="btn-3d bg-gradient-to-br from-amber-400 to-orange-500 text-white rounded-3xl p-5 sm:p-6 text-left flex items-center justify-between border-4 border-amber-200">
+                    <div>
+                        <div class="bg-white/25 inline-block px-3 py-0.5 rounded-full text-sm font-extrabold mb-1">3. LĪMENIS</div>
+                        <h2 class="text-2xl sm:text-3xl font-bold">Salīdzināšana</h2>
+                        <p class="text-amber-50 font-bold text-base sm:text-lg mt-1">Kurš lielāks, mazāks? (&lt; = &gt;)</p>
+                        <div id="stars-lvl-3" class="mt-2 text-lg">☆☆☆</div>
+                    </div>
+                    <div class="text-4xl sm:text-5xl bg-white/20 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-display font-bold">
+                        &lt; &gt;
+                    </div>
+                </button>
+
+                <!-- 4. līmenis -->
+                <button onclick="startLevel(4)" class="btn-3d bg-gradient-to-br from-fuchsia-500 to-purple-600 text-white rounded-3xl p-5 sm:p-6 text-left flex items-center justify-between border-4 border-fuchsia-200">
+                    <div>
+                        <div class="bg-white/25 inline-block px-3 py-0.5 rounded-full text-sm font-extrabold mb-1">4. LĪMENIS</div>
+                        <h2 class="text-2xl sm:text-3xl font-bold">Desmiti un vieni</h2>
+                        <p class="text-fuchsia-100 font-bold text-base sm:text-lg mt-1">Svītriņas, aplīši un &lt; = &gt;</p>
+                        <div id="stars-lvl-4" class="mt-2 text-lg">☆☆☆</div>
+                    </div>
+                    <div class="text-3xl sm:text-4xl bg-white/20 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-display font-bold">
+                        ||||:
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. SPĒLES EKRĀNS -->
+        <section id="game-screen" class="hidden w-full bg-white/95 backdrop-blur-md rounded-3xl p-4 sm:p-7 shadow-xl border-4 border-white">
+            <!-- Progresa josla un līmeņa nosaukums -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div class="flex items-center gap-2">
+                    <span id="level-badge" class="bg-indigo-100 text-indigo-700 font-extrabold px-3 py-1 rounded-xl text-sm sm:text-base">
+                        1. LĪMENIS
+                    </span>
+                    <span id="level-title" class="font-display font-bold text-lg sm:text-xl text-slate-700">
+                        Saskaitīšana līdz 10
+                    </span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="question-counter" class="font-extrabold text-slate-600 text-base sm:text-lg">
+                        1 / 10
+                    </span>
+                    <div class="w-32 sm:w-44 h-4 bg-slate-200 rounded-full overflow-hidden p-0.5">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-green-500 rounded-full transition-all duration-300" style="width: 10%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Uzmundrinošs ziņojums (Feedback banner) -->
+            <div id="feedback-box" class="h-12 flex items-center justify-center mb-3">
+                <div id="feedback-msg" class="hidden px-6 py-2 rounded-2xl font-display font-bold text-xl sm:text-2xl shadow-sm">
+                </div>
+            </div>
+
+            <!-- UZDEVUMA ZONA (1., 2. un 3. līmenim) -->
+            <div id="standard-task-area" class="hidden flex-col items-center">
+                <!-- Uzdevuma kartīte -->
+                <div id="task-card" class="w-full max-w-xl bg-sky-50 border-4 border-sky-200 rounded-3xl p-6 sm:p-8 flex items-center justify-center gap-3 sm:gap-5 mb-6 shadow-inner">
+                    <span id="num-left" class="font-display font-bold text-5xl sm:text-7xl text-slate-800">3</span>
+                    <span id="operator-display" class="font-display font-bold text-5xl sm:text-7xl text-indigo-600">+</span>
+                    <span id="num-right" class="font-display font-bold text-5xl sm:text-7xl text-slate-800">4</span>
+                    <span id="equals-display" class="font-display font-bold text-5xl sm:text-7xl text-slate-500">=</span>
+                    <span id="answer-placeholder" class="font-display font-bold text-5xl sm:text-7xl text-amber-500 bg-white border-4 border-dashed border-amber-300 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center">?</span>
+                </div>
+
+                <!-- Atbilžu pogas (1-3 līmenis) -->
+                <div id="options-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 w-full max-w-xl">
+                    <!-- Dinamiski ievietotas pogas -->
+                </div>
+            </div>
+
+            <!-- 4. LĪMEŅA ZONA: DESMITI (SVĪTRIŅAS) UN VIENI (APLĪŠI) -->
+            <div id="level4-area" class="hidden flex-col items-center w-full">
+                <p class="text-center text-slate-600 font-bold text-sm sm:text-base mb-3 bg-amber-50 border border-amber-200 px-4 py-1.5 rounded-2xl">
+                    💡 Padoms: Vari uzspiest uz <span class="text-indigo-700 font-extrabold">svītriņām</span> un <span class="text-sky-700 font-extrabold">aplīšiem</span>, lai tos saskaitītu!
+                </p>
+
+                <!-- Burtnīcas lapa ar kreiso pusi, zīmi pa vidu un labo pusi -->
+                <div id="notebook-card" class="notebook-paper w-full rounded-3xl p-3 sm:p-6 border-2 border-blue-200 mb-5">
+                    <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-4">
+                        
+                        <!-- KREISĀ PUSE -->
+                        <div class="flex flex-col items-center bg-white/70 rounded-2xl p-3 border border-blue-100">
+                            <div class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">Kreisais skaitlis</div>
+                            <!-- Svītriņas un aplīši -->
+                            <div class="flex items-center justify-center gap-4 sm:gap-6 min-h-[82px]">
+                                <div id="left-tens-visual" class="flex items-center gap-2.5"></div>
+                                <div id="left-ones-visual" class="grid grid-cols-2 gap-1.5"></div>
+                            </div>
+                            <!-- Ievades lodziņi zem svītriņām un aplīšiem (tieši kā burtnīcā!) -->
+                            <div class="flex items-center justify-center gap-4 sm:gap-6 mt-3 pt-2 border-t-2 border-dashed border-blue-200 w-full">
+                                <div class="flex flex-col items-center">
+                                    <button id="slot-left-tens" onclick="selectSlot('leftTens')" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-4 border-indigo-300 bg-indigo-50 font-display font-bold text-3xl sm:text-4xl text-indigo-800 flex items-center justify-center transition-all">
+                                        ?
+                                    </button>
+                                    <span class="text-xs font-extrabold text-indigo-600 mt-1">Desmiti</span>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <button id="slot-left-ones" onclick="selectSlot('leftOnes')" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-4 border-sky-300 bg-sky-50 font-display font-bold text-3xl sm:text-4xl text-sky-800 flex items-center justify-center transition-all">
+                                        ?
+                                    </button>
+                                    <span class="text-xs font-extrabold text-sky-600 mt-1">Vieni</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SALĪDZINĀŠANAS ZĪME PA VIDU -->
+                        <div class="flex flex-col items-center justify-center my-1 md:my-0">
+                            <button id="slot-sign" onclick="selectSlot('sign')" class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl border-4 border-amber-400 bg-amber-50 font-display font-bold text-5xl sm:text-6xl text-amber-600 flex items-center justify-center shadow-md transition-all">
+                                ?
+                            </button>
+                            <span class="text-xs font-extrabold text-amber-700 mt-1.5">Zīme (&lt; = &gt;)</span>
+                        </div>
+
+                        <!-- LABĀ PUSE -->
+                        <div class="flex flex-col items-center bg-white/70 rounded-2xl p-3 border border-blue-100">
+                            <div class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">Labais skaitlis</div>
+                            <!-- Svītriņas un aplīši -->
+                            <div class="flex items-center justify-center gap-4 sm:gap-6 min-h-[82px]">
+                                <div id="right-tens-visual" class="flex items-center gap-2.5"></div>
+                                <div id="right-ones-visual" class="grid grid-cols-2 gap-1.5"></div>
+                            </div>
+                            <!-- Ievades lodziņi zem svītriņām un aplīšiem -->
+                            <div class="flex items-center justify-center gap-4 sm:gap-6 mt-3 pt-2 border-t-2 border-dashed border-blue-200 w-full">
+                                <div class="flex flex-col items-center">
+                                    <button id="slot-right-tens" onclick="selectSlot('rightTens')" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-4 border-indigo-300 bg-indigo-50 font-display font-bold text-3xl sm:text-4xl text-indigo-800 flex items-center justify-center transition-all">
+                                        ?
+                                    </button>
+                                    <span class="text-xs font-extrabold text-indigo-600 mt-1">Desmiti</span>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <button id="slot-right-ones" onclick="selectSlot('rightOnes')" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-4 border-sky-300 bg-sky-50 font-display font-bold text-3xl sm:text-4xl text-sky-800 flex items-center justify-center transition-all">
+                                        ?
+                                    </button>
+                                    <span class="text-xs font-extrabold text-sky-600 mt-1">Vieni</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- 4. LĪMEŅA VADĪBAS PANELIS (Cipari 0-9 VAI Zīmes < = >) -->
+                <div class="w-full max-w-2xl flex flex-col items-center gap-3">
+                    <!-- Ciparu tastatūra 0-9 -->
+                    <div id="digit-pad" class="grid grid-cols-5 sm:grid-cols-10 gap-2 w-full">
+                        <!-- Aizpilda JS -->
+                    </div>
+
+                    <!-- Salīdzināšanas zīmju pogas (<, =, >) -->
+                    <div id="sign-pad" class="hidden grid-cols-3 gap-4 w-full max-w-md">
+                        <button onclick="inputSign('<')" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-900 font-display font-bold text-4xl sm:text-5xl py-3 rounded-2xl border-2 border-amber-200">&lt;</button>
+                        <button onclick="inputSign('=')" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-900 font-display font-bold text-4xl sm:text-5xl py-3 rounded-2xl border-2 border-amber-200">=</button>
+                        <button onclick="inputSign('>')" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-900 font-display font-bold text-4xl sm:text-5xl py-3 rounded-2xl border-2 border-amber-200">&gt;</button>
+                    </div>
+
+                    <!-- Poga Pārbaudīt atbildi -->
+                    <button id="check-lvl4-btn" onclick="checkLevel4Answer()" class="btn-3d mt-2 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-display font-bold text-xl sm:text-2xl px-8 py-3.5 rounded-2xl border-2 border-emerald-200 w-full max-w-md">
+                        ✅ Pārbaudīt atbildi!
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. UZVARAS EKRĀNS -->
+        <section id="win-screen" class="hidden w-full max-w-xl bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 text-center shadow-2xl border-4 border-amber-300 animate-pop">
+            <div class="text-6xl sm:text-7xl mb-3">🏆</div>
+            <h2 class="text-3xl sm:text-5xl font-bold text-slate-800 mb-2">Apsveicu!</h2>
+            <p id="win-subtitle" class="text-slate-600 font-bold text-lg sm:text-xl mb-5">
+                Tu izpildīji visus uzdevumus!
+            </p>
+
+            <!-- Iegūtās zvaigznes šajā līmenī -->
+            <div id="win-stars-display" class="text-5xl sm:text-6xl my-4 tracking-widest">
+                ⭐⭐⭐
+            </div>
+
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 mb-6">
+                <p class="text-amber-800 font-extrabold text-lg sm:text-xl">
+                    Pareizas atbildes ar pirmo reizi: <span id="first-try-score" class="text-2xl text-emerald-600">10</span> / 10
+                </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
+                <button onclick="restartCurrentLevel()" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white font-display font-bold text-xl px-6 py-4 rounded-2xl flex-1">
+                    🔄 Spēlēt vēlreiz
+                </button>
+                <button id="next-level-btn" onclick="goToNextLevel()" class="btn-3d bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-display font-bold text-xl px-6 py-4 rounded-2xl flex-1">
+                    ➡️ Nākamais līmenis
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Kājene -->
+    <footer class="text-center text-slate-500 font-bold text-xs sm:text-sm py-1">
+        Izveidots mazajiem matemātiķiem ar ❤️
+    </footer>
+
+    <script>
+        /* =========================================================
+           1. SKAŅAS EFEKTI (Web Audio API — bez ārējiem failiem)
+           ========================================================= */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playClickSound();
+        }
+
+        function playTone(freq, type, duration, startTimeOffset = 0, gainVal = 0.15) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startTimeOffset);
+
+                gain.gain.setValueAtTime(gainVal, audioCtx.currentTime + startTimeOffset);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startTimeOffset + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime + startTimeOffset);
+                osc.stop(audioCtx.currentTime + startTimeOffset + duration);
+            } catch (e) {
+                // Ignorē audio kļūdas, ja pārlūks bloķē
+            }
+        }
+
+        function playClickSound() {
+            playTone(520, 'sine', 0.08, 0, 0.1);
+        }
+
+        function playCountPopSound() {
+            playTone(680, 'triangle', 0.09, 0, 0.12);
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 'sine', 0.15, 0, 0.16);    // C5
+            playTone(659.25, 'sine', 0.15, 0.09, 0.16); // E5
+            playTone(783.99, 'sine', 0.25, 0.18, 0.18); // G5
+        }
+
+        function playErrorSound() {
+            playTone(260, 'sawtooth', 0.18, 0, 0.12);
+            playTone(210, 'sawtooth', 0.24, 0.14, 0.12);
+        }
+
+        function playWinFanfare() {
+            const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+            const times = [0, 0.12, 0.24, 0.36, 0.54, 0.68];
+            notes.forEach((n, i) => playTone(n, 'triangle', 0.25, times[i], 0.18));
+        }
+
+        /* =========================================================
+           2. SPĒLES STĀVOKLIS UN PROGRESA SAGLABĀŠANA
+           ========================================================= */
+        const TOTAL_QUESTIONS = 10;
+        let currentLevel = 1;
+        let currentQuestionIdx = 0;
+        let firstTryCorrect = 0;
+        let madeMistakeOnCurrent = false;
+        let isTransitioning = false;
+
+        // Saglabātās zvaigznes pa līmeņiem (0-3)
+        let levelStars = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        try {
+            const saved = localStorage.getItem('math_1klase_stars');
+            if (saved) levelStars = JSON.parse(saved);
+        } catch (e) {}
+
+        function saveProgress() {
+            try {
+                localStorage.setItem('math_1klase_stars', JSON.stringify(levelStars));
+            } catch (e) {}
+            updateStarsUI();
+        }
+
+        function updateStarsUI() {
+            let total = 0;
+            for (let lvl = 1; lvl <= 4; lvl++) {
+                const s = levelStars[lvl] || 0;
+                total += s;
+                const el = document.getElementById(`stars-lvl-${lvl}`);
+                if (el) {
+                    el.textContent = '⭐'.repeat(s) + '☆'.repeat(3 - s);
+                }
+            }
+            document.getElementById('total-stars').textContent = total;
+        }
+
+        // Uzmundrinošās frāzes latviešu valodā
+        const PRAISE_WORDS = [
+            "Super! 🎉", "Lieliski! 🌟", "Malacis! 👏", "Pareizi! 🚀",
+            "Fantastiski! 🏆", "Brīnišķīgi! ✨", "Tieši tā! 💯"
+        ];
+
+        function showFeedback(text, isGood) {
+            const msgEl = document.getElementById('feedback-msg');
+            msgEl.textContent = text;
+            msgEl.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-700', 'border-emerald-300', 'bg-rose-100', 'text-rose-700', 'border-rose-300', 'animate-pop');
+            void msgEl.offsetWidth; // restartē animāciju
+            if (isGood) {
+                msgEl.classList.add('bg-emerald-100', 'text-emerald-700', 'border-2', 'border-emerald-300', 'animate-pop');
+            } else {
+                msgEl.classList.add('bg-rose-100', 'text-rose-700', 'border-2', 'border-rose-300', 'animate-pop');
+            }
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedback-msg').classList.add('hidden');
+        }
+
+        /* =========================================================
+           3. NAVIGĀCIJA STARP EKRĀNIEM
+           ========================================================= */
+        function showScreen(screenId) {
+            ['home-screen', 'game-screen', 'win-screen'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function goHome() {
+            playClickSound();
+            stopConfetti();
+            updateStarsUI();
+            showScreen('home-screen');
+        }
+
+        function startLevel(lvl) {
+            playClickSound();
+            stopConfetti();
+            currentLevel = lvl;
+            currentQuestionIdx = 0;
+            firstTryCorrect = 0;
+            isTransitioning = false;
+
+            const titles = {
+                1: "Saskaitīšana līdz 10",
+                2: "Atņemšana līdz 10",
+                3: "Lielāks, mazāks vai vienāds",
+                4: "Desmiti un vieni"
+            };
+
+            document.getElementById('level-badge').textContent = `${lvl}. LĪMENIS`;
+            document.getElementById('level-title').textContent = titles[lvl];
+
+            showScreen('game-screen');
+            loadNextQuestion();
+        }
+
+        function restartCurrentLevel() {
+            startLevel(currentLevel);
+        }
+
+        function goToNextLevel() {
+            if (currentLevel < 4) {
+                startLevel(currentLevel + 1);
+            } else {
+                goHome();
+            }
+        }
+
+        /* =========================================================
+           4. UZDEVUMU ĢENERĒŠANA (1. - 3. LĪMENIS)
+           ========================================================= */
+        let currentTask = null;
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function loadNextQuestion() {
+            isTransitioning = false;
+            madeMistakeOnCurrent = false;
+            hideFeedback();
+
+            // Atjaunina progresu
+            const qNum = currentQuestionIdx + 1;
+            document.getElementById('question-counter').textContent = `${qNum} / ${TOTAL_QUESTIONS}`;
+            document.getElementById('progress-bar').style.width = `${(qNum / TOTAL_QUESTIONS) * 100}%`;
+
+            if (currentLevel === 4) {
+                document.getElementById('standard-task-area').classList.add('hidden');
+                document.getElementById('standard-task-area').classList.remove('flex');
+                document.getElementById('level4-area').classList.remove('hidden');
+                document.getElementById('level4-area').classList.add('flex');
+                generateLevel4Question();
+                return;
+            }
+
+            // 1., 2. vai 3. līmenis
+            document.getElementById('level4-area').classList.add('hidden');
+            document.getElementById('level4-area').classList.remove('flex');
+            document.getElementById('standard-task-area').classList.remove('hidden');
+            document.getElementById('standard-task-area').classList.add('flex');
+
+            const numLeftEl = document.getElementById('num-left');
+            const opEl = document.getElementById('operator-display');
+            const numRightEl = document.getElementById('num-right');
+            const eqEl = document.getElementById('equals-display');
+            const ansBoxEl = document.getElementById('answer-placeholder');
+            const optionsGrid = document.getElementById('options-grid');
+
+            ansBoxEl.textContent = '?';
+            ansBoxEl.className = "font-display font-bold text-5xl sm:text-7xl text-amber-500 bg-white border-4 border-dashed border-amber-300 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center";
+
+            if (currentLevel === 1) {
+                // Saskaitīšana līdz 10
+                const sum = randInt(2, 10);
+                const a = randInt(1, sum - 1);
+                const b = sum - a;
+                currentTask = { correct: sum };
+
+                numLeftEl.textContent = a;
+                opEl.textContent = '+';
+                opEl.className = "font-display font-bold text-5xl sm:text-7xl text-emerald-600";
+                numRightEl.textContent = b;
+                eqEl.classList.remove('hidden');
+                ansBoxEl.classList.remove('hidden');
+
+                renderNumberOptions(sum, 1, 10);
+
+            } else if (currentLevel === 2) {
+                // Atņemšana līdz 10
+                const a = randInt(2, 10);
+                const b = randInt(1, a - 1);
+                const diff = a - b;
+                currentTask = { correct: diff };
+
+                numLeftEl.textContent = a;
+                opEl.textContent = '−';
+                opEl.className = "font-display font-bold text-5xl sm:text-7xl text-sky-600";
+                numRightEl.textContent = b;
+                eqEl.classList.remove('hidden');
+                ansBoxEl.classList.remove('hidden');
+
+                renderNumberOptions(diff, 0, 9);
+
+            } else if (currentLevel === 3) {
+                // Salīdzināšana (<, =, >)
+                // Pakāpeniski grūtāki skaitļi (sākumā līdz 20, vēlāk līdz 99)
+                const maxVal = currentQuestionIdx < 5 ? 20 : 99;
+                let a = randInt(1, maxVal);
+                let b = randInt(1, maxVal);
+
+                // Aptuveni 25% gadījumu izveidojam vienādus skaitļus
+                if (Math.random() < 0.25) {
+                    b = a;
+                }
+
+                const sign = a < b ? '<' : (a > b ? '>' : '=');
+                currentTask = { correct: sign };
+
+                numLeftEl.textContent = a;
+                opEl.textContent = '?';
+                opEl.className = "font-display font-bold text-5xl sm:text-7xl text-amber-500 bg-white border-4 border-dashed border-amber-300 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center";
+                numRightEl.textContent = b;
+                eqEl.classList.add('hidden');
+                ansBoxEl.classList.add('hidden');
+
+                optionsGrid.className = "grid grid-cols-3 gap-4 w-full max-w-md";
+                optionsGrid.innerHTML = '';
+                ['<', '=', '>'].forEach(s => {
+                    const btn = document.createElement('button');
+                    btn.className = "btn-3d bg-amber-400 hover:bg-amber-300 text-slate-900 font-display font-bold text-5xl sm:text-6xl py-5 rounded-3xl border-4 border-amber-200";
+                    btn.textContent = s;
+                    btn.onclick = () => handleStandardAnswer(s, btn);
+                    optionsGrid.appendChild(btn);
+                });
+            }
+        }
+
+        function renderNumberOptions(correctAnswer, minVal, maxVal) {
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.className = "grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 w-full max-w-xl";
+            optionsGrid.innerHTML = '';
+
+            const choices = new Set([correctAnswer]);
+            while (choices.size < 4) {
+                const candidate = randInt(minVal, maxVal);
+                choices.add(candidate);
+            }
+
+            const colors = [
+                "bg-emerald-500 hover:bg-emerald-400 border-emerald-200",
+                "bg-sky-500 hover:bg-sky-400 border-sky-200",
+                "bg-amber-500 hover:bg-amber-400 border-amber-200",
+                "bg-purple-500 hover:bg-purple-400 border-purple-200"
+            ];
+
+            shuffleArray(Array.from(choices)).forEach((val, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `btn-3d ${colors[idx % colors.length]} text-white font-display font-bold text-4xl sm:text-5xl py-5 rounded-3xl border-4`;
+                btn.textContent = val;
+                btn.onclick = () => handleStandardAnswer(val, btn);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function handleStandardAnswer(chosen, btnElement) {
+            if (isTransitioning) return;
+
+            if (chosen === currentTask.correct) {
+                isTransitioning = true;
+                playSuccessSound();
+                if (!madeMistakeOnCurrent) firstTryCorrect++;
+
+                // Parāda pareizo atbildi uzdevuma kartītē
+                if (currentLevel === 3) {
+                    const opEl = document.getElementById('operator-display');
+                    opEl.textContent = chosen;
+                    opEl.className = "font-display font-bold text-5xl sm:text-7xl text-emerald-600 bg-emerald-100 border-4 border-emerald-400 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center animate-pop";
+                } else {
+                    const ansBoxEl = document.getElementById('answer-placeholder');
+                    ansBoxEl.textContent = chosen;
+                    ansBoxEl.className = "font-display font-bold text-5xl sm:text-7xl text-emerald-600 bg-emerald-100 border-4 border-emerald-400 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center animate-pop";
+                }
+
+                const praise = PRAISE_WORDS[randInt(0, PRAISE_WORDS.length - 1)];
+                showFeedback(praise, true);
+
+                setTimeout(() => {
+                    currentQuestionIdx++;
+                    if (currentQuestionIdx >= TOTAL_QUESTIONS) {
+                        finishLevel();
+                    } else {
+                        loadNextQuestion();
+                    }
+                }, 1150);
+
+            } else {
+                madeMistakeOnCurrent = true;
+                playErrorSound();
+                showFeedback("Mēģini vēlreiz! 💪", false);
+                btnElement.classList.add('animate-shake', 'opacity-50');
+                btnElement.disabled = true;
+                setTimeout(() => btnElement.classList.remove('animate-shake'), 500);
+            }
+        }
+
+        /* =========================================================
+           5. 4. LĪMENIS: DESMITI (SVĪTRIŅAS) UN VIENI (APLĪŠI)
+           ========================================================= */
+        let lvl4State = {
+            leftTens: 0,
+            leftOnes: 0,
+            rightTens: 0,
+            rightOnes: 0,
+            userLeftTens: null,
+            userLeftOnes: null,
+            userSign: null,
+            userRightTens: null,
+            userRightOnes: null,
+            activeSlot: 'leftTens'
+        };
+
+        // Uzģenerē ciparu pogas 0-9 vienreiz
+        function initDigitPad() {
+            const pad = document.getElementById('digit-pad');
+            pad.innerHTML = '';
+            for (let d = 0; d <= 9; d++) {
+                const btn = document.createElement('button');
+                btn.className = "btn-3d bg-indigo-500 hover:bg-indigo-400 text-white font-display font-bold text-2xl sm:text-3xl py-3 rounded-2xl border-2 border-indigo-200";
+                btn.textContent = d;
+                btn.onclick = () => inputDigit(d);
+                pad.appendChild(btn);
+            }
+        }
+
+        function generateLevel4Question() {
+            // Ģenerē skaitļus līdz 99 (vismaz 1 desmits, kā 1. klases uzdevumā > 10)
+            let lt = randInt(1, 9);
+            let lo = randInt(0, 9);
+            let rt = randInt(1, 9);
+            let ro = randInt(0, 9);
+
+            // Reizēm uztaisām vienādus skaitļus (ap 20%)
+            if (Math.random() < 0.2) {
+                rt = lt;
+                ro = lo;
+            }
+
+            lvl4State = {
+                leftTens: lt,
+                leftOnes: lo,
+                rightTens: rt,
+                rightOnes: ro,
+                userLeftTens: null,
+                userLeftOnes: null,
+                userSign: null,
+                userRightTens: null,
+                userRightOnes: null,
+                activeSlot: 'leftTens'
+            };
+
+            // Uzzīmē svītriņas (desmitus, grupētus pa 5 kā burtnīcā!) un aplīšus (vienus)
+            renderTensAndOnes('left-tens-visual', 'left-ones-visual', lt, lo);
+            renderTensAndOnes('right-tens-visual', 'right-ones-visual', rt, ro);
+
+            updateLevel4SlotsUI();
+            selectSlot('leftTens', true);
+        }
+
+        function renderTensAndOnes(tensContainerId, onesContainerId, tensCount, onesCount) {
+            const tensEl = document.getElementById(tensContainerId);
+            const onesEl = document.getElementById(onesContainerId);
+            tensEl.innerHTML = '';
+            onesEl.innerHTML = '';
+
+            // Svītriņas grupējam pa 5 (kā skolēna burtnīcā: 5 svītriņas + neliela atstarpe + pārējās)
+            const firstGroup = Math.min(5, tensCount);
+            const secondGroup = Math.max(0, tensCount - 5);
+
+            const group1Div = document.createElement('div');
+            group1Div.className = "flex items-center gap-1.5";
+            for (let i = 0; i < firstGroup; i++) {
+                const stick = document.createElement('div');
+                stick.className = 'ten-stick';
+                stick.title = "1 desmits (10)";
+                stick.onclick = () => {
+                    playCountPopSound();
+                    stick.classList.toggle('counted');
+                };
+                group1Div.appendChild(stick);
+            }
+            tensEl.appendChild(group1Div);
+
+            if (secondGroup > 0) {
+                const group2Div = document.createElement('div');
+                group2Div.className = "flex items-center gap-1.5 ml-2";
+                for (let i = 0; i < secondGroup; i++) {
+                    const stick = document.createElement('div');
+                    stick.className = 'ten-stick';
+                    stick.title = "1 desmits (10)";
+                    stick.onclick = () => {
+                        playCountPopSound();
+                        stick.classList.toggle('counted');
+                    };
+                    group2Div.appendChild(stick);
+                }
+                tensEl.appendChild(group2Div);
+            }
+
+            // Aplīši (vieni) glīti sakārtoti 2 kolonnās (kā burtnīcas paraugā!)
+            for (let i = 0; i < onesCount; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'one-dot';
+                dot.title = "1 viens (1)";
+                dot.onclick = () => {
+                    playCountPopSound();
+                    dot.classList.toggle('counted');
+                };
+                onesEl.appendChild(dot);
+            }
+        }
+
+        function selectSlot(slotName, silent = false) {
+            if (isTransitioning) return;
+            if (!silent) playClickSound();
+            lvl4State.activeSlot = slotName;
+
+            // Noņem aktīvo klasi visiem lodziņiem
+            const slotMap = {
+                leftTens: 'slot-left-tens',
+                leftOnes: 'slot-left-ones',
+                sign: 'slot-sign',
+                rightTens: 'slot-right-tens',
+                rightOnes: 'slot-right-ones'
+            };
+
+            Object.values(slotMap).forEach(id => {
+                document.getElementById(id).classList.remove('active-slot');
+            });
+            document.getElementById(slotMap[slotName]).classList.add('active-slot');
+
+            // Pārslēdz tastatūru starp cipariem (0-9) un zīmēm (<, =, >)
+            const digitPad = document.getElementById('digit-pad');
+            const signPad = document.getElementById('sign-pad');
+
+            if (slotName === 'sign') {
+                digitPad.classList.add('hidden');
+                signPad.classList.remove('hidden');
+                signPad.classList.add('grid');
+            } else {
+                signPad.classList.add('hidden');
+                signPad.classList.remove('grid');
+                digitPad.classList.remove('hidden');
+            }
+        }
+
+        function updateLevel4SlotsUI() {
+            const setSlotVal = (id, val, defaultColorClass) => {
+                const el = document.getElementById(id);
+                el.textContent = val !== null ? val : '?';
+                // Notīra kļūdas krāsu, ja bija
+                el.classList.remove('border-rose-500', 'bg-rose-100', 'text-rose-700');
+            };
+
+            setSlotVal('slot-left-tens', lvl4State.userLeftTens);
+            setSlotVal('slot-left-ones', lvl4State.userLeftOnes);
+            setSlotVal('slot-sign', lvl4State.userSign);
+            setSlotVal('slot-right-tens', lvl4State.userRightTens);
+            setSlotVal('slot-right-ones', lvl4State.userRightOnes);
+        }
+
+        function inputDigit(digit) {
+            if (isTransitioning) return;
+            playClickSound();
+
+            const slot = lvl4State.activeSlot;
+            if (slot === 'leftTens') {
+                lvl4State.userLeftTens = digit;
+                updateLevel4SlotsUI();
+                selectSlot('leftOnes', true);
+            } else if (slot === 'leftOnes') {
+                lvl4State.userLeftOnes = digit;
+                updateLevel4SlotsUI();
+                // Automātiski pārlec uz labās puses desmitiem (vai zīmi, ja labā puse jau aizpildīta)
+                if (lvl4State.userRightTens === null) {
+                    selectSlot('rightTens', true);
+                } else {
+                    selectSlot('sign', true);
+                }
+            } else if (slot === 'rightTens') {
+                lvl4State.userRightTens = digit;
+                updateLevel4SlotsUI();
+                selectSlot('rightOnes', true);
+            } else if (slot === 'rightOnes') {
+                lvl4State.userRightOnes = digit;
+                updateLevel4SlotsUI();
+                selectSlot('sign', true);
+            }
+        }
+
+        function inputSign(signChar) {
+            if (isTransitioning) return;
+            playClickSound();
+            lvl4State.userSign = signChar;
+            updateLevel4SlotsUI();
+        }
+
+        function checkLevel4Answer() {
+            if (isTransitioning) return;
+
+            const {
+                leftTens, leftOnes, rightTens, rightOnes,
+                userLeftTens, userLeftOnes, userSign, userRightTens, userRightOnes
+            } = lvl4State;
+
+            // Pārbauda, vai visi lodziņi ir aizpildīti
+            if (
+                userLeftTens === null ||
+                userLeftOnes === null ||
+                userRightTens === null ||
+                userRightOnes === null ||
+                userSign === null
+            ) {
+                playErrorSound();
+                showFeedback("Aizpildi visus lodziņus ar '?'! 😊", false);
+                // Parāda pirmo tukšo lodziņu
+                if (userLeftTens === null) selectSlot('leftTens', true);
+                else if (userLeftOnes === null) selectSlot('leftOnes', true);
+                else if (userRightTens === null) selectSlot('rightTens', true);
+                else if (userRightOnes === null) selectSlot('rightOnes', true);
+                else selectSlot('sign', true);
+                return;
+            }
+
+            const leftNum = leftTens * 10 + leftOnes;
+            const rightNum = rightTens * 10 + rightOnes;
+            const correctSign = leftNum < rightNum ? '<' : (leftNum > rightNum ? '>' : '=');
+
+            const isLeftTensOk = userLeftTens === leftTens;
+            const isLeftOnesOk = userLeftOnes === leftOnes;
+            const isRightTensOk = userRightTens === rightTens;
+            const isRightOnesOk = userRightOnes === rightOnes;
+            const isSignOk = userSign === correctSign;
+
+            if (isLeftTensOk && isLeftOnesOk && isRightTensOk && isRightOnesOk && isSignOk) {
+                isTransitioning = true;
+                playSuccessSound();
+                if (!madeMistakeOnCurrent) firstTryCorrect++;
+
+                // Noņem aktīvo rāmi
+                ['slot-left-tens', 'slot-left-ones', 'slot-sign', 'slot-right-tens', 'slot-right-ones'].forEach(id => {
+                    const el = document.getElementById(id);
+                    el.classList.remove('active-slot');
+                    el.classList.add('border-emerald-500', 'bg-emerald-100', 'text-emerald-700');
+                });
+
+                const praise = PRAISE_WORDS[randInt(0, PRAISE_WORDS.length - 1)];
+                showFeedback(`${praise} (${leftNum} ${correctSign} ${rightNum})`, true);
+
+                setTimeout(() => {
+                    // Atjauno lodziņu sākotnējās klases nākamajam uzdevumam
+                    resetLevel4SlotStyles();
+                    currentQuestionIdx++;
+                    if (currentQuestionIdx >= TOTAL_QUESTIONS) {
+                        finishLevel();
+                    } else {
+                        loadNextQuestion();
+                    }
+                }, 1500);
+
+            } else {
+                madeMistakeOnCurrent = true;
+                playErrorSound();
+
+                // Iezīmē kļūdainos lodziņus sarkanā krāsā, lai bērns redz, kur jālabo
+                const markSlot = (id, isOk) => {
+                    const el = document.getElementById(id);
+                    if (!isOk) {
+                        el.classList.add('border-rose-500', 'bg-rose-100', 'text-rose-700', 'animate-shake');
+                        setTimeout(() => el.classList.remove('animate-shake'), 500);
+                    } else {
+                        el.classList.remove('border-rose-500', 'bg-rose-100', 'text-rose-700');
+                    }
+                };
+
+                markSlot('slot-left-tens', isLeftTensOk);
+                markSlot('slot-left-ones', isLeftOnesOk);
+                markSlot('slot-right-tens', isRightTensOk);
+                markSlot('slot-right-ones', isRightOnesOk);
+                markSlot('slot-sign', isSignOk);
+
+                // Pārslēdz uz pirmo kļūdaino lodziņu
+                if (!isLeftTensOk) selectSlot('leftTens', true);
+                else if (!isLeftOnesOk) selectSlot('leftOnes', true);
+                else if (!isRightTensOk) selectSlot('rightTens', true);
+                else if (!isRightOnesOk) selectSlot('rightOnes', true);
+                else selectSlot('sign', true);
+
+                showFeedback("Pārbaudi sarkanos lodziņus un mēģini vēlreiz! 🔍", false);
+            }
+        }
+
+        function resetLevel4SlotStyles() {
+            document.getElementById('slot-left-tens').className = "w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-4 border-indigo-300 bg-indigo-50 font-display font-bold text-3xl sm:text-4xl text-indigo-800 flex items-center justify-center transition-all";
+            document.getElementById('slot-left-ones').className = "w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-4 border-sky-300 bg-sky-50 font-display font-bold text-3xl sm:text-4xl text-sky-800 flex items-center justify-center transition-all";
+            document.getElementById('slot-sign').className = "w-20 h-20 sm:w-24 sm:h-24 rounded-3xl border-4 border-amber-400 bg-amber-50 font-display font-bold text-5xl sm:text-6xl text-amber-600 flex items-center justify-center shadow-md transition-all";
+            document.getElementById('slot-right-tens').className = "w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-4 border-indigo-300 bg-indigo-50 font-display font-bold text-3xl sm:text-4xl text-indigo-800 flex items-center justify-center transition-all";
+            document.getElementById('slot-right-ones').className = "w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-4 border-sky-300 bg-sky-50 font-display font-bold text-3xl sm:text-4xl text-sky-800 flex items-center justify-center transition-all";
+        }
+
+        /* =========================================================
+           6. LĪMEŅA PABEIGŠANA UN KONFETI ANIMĀCIJA
+           ========================================================= */
+        function finishLevel() {
+            playWinFanfare();
+            startConfetti();
+
+            // Aprēķina iegūtās zvaigznes (1 līdz 3)
+            let earnedStars = 1;
+            if (firstTryCorrect >= 9) earnedStars = 3;
+            else if (firstTryCorrect >= 6) earnedStars = 2;
+
+            if (earnedStars > (levelStars[currentLevel] || 0)) {
+                levelStars[currentLevel] = earnedStars;
+                saveProgress();
+            }
+
+            document.getElementById('win-stars-display').textContent = '⭐'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
+            document.getElementById('first-try-score').textContent = firstTryCorrect;
+
+            const nextBtn = document.getElementById('next-level-btn');
+            if (currentLevel < 4) {
+                nextBtn.textContent = `➡️ ${currentLevel + 1}. līmenis`;
+            } else {
+                nextBtn.textContent = "🏠 Uz sākumu";
+            }
+
+            showScreen('win-screen');
+        }
+
+        // Vienkāršs un krāsains konfeti efekts uz Canvas
+        let confettiAnimId = null;
+        let confettiParticles = [];
+
+        function startConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ec4899'];
+            confettiParticles = [];
+
+            for (let i = 0; i < 110; i++) {
+                confettiParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: randInt(8, 14),
+                    h: randInt(6, 12),
+                    color: colors[randInt(0, colors.length - 1)],
+                    speedY: Math.random() * 3 + 2,
+                    speedX: Math.random() * 2 - 1,
+                    angle: Math.random() * 360,
+                    spin: Math.random() * 6 - 3
+                });
+            }
+
+            function render() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                confettiParticles.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.angle += p.spin;
+                    if (p.y > canvas.height) {
+                        p.y = -20;
+                        p.x = Math.random() * canvas.width;
+                    }
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                confettiAnimId = requestAnimationFrame(render);
+            }
+
+            stopConfetti();
+            render();
+        }
+
+        function stopConfetti() {
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+            const canvas = document.getElementById('confetti-canvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            if (canvas) {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+        });
+
+        // Atbalsts fiziskajai klaviatūrai datorā (cipari un < = >)
+        window.addEventListener('keydown', (e) => {
+            if (document.getElementById('game-screen').classList.contains('hidden')) return;
+            if (currentLevel === 4) {
+                if (e.key >= '0' && e.key <= '9') {
+                    if (lvl4State.activeSlot !== 'sign') {
+                        inputDigit(parseInt(e.key, 10));
+                    }
+                } else if (e.key === '<' || e.key === '>' || e.key === '=') {
+                    selectSlot('sign', true);
+                    inputSign(e.key);
+                } else if (e.key === 'Enter') {
+                    checkLevel4Answer();
+                }
+            }
+        });
+
+        // Inicializācija lapai ielādējoties
+        window.onload = function () {
+            initDigitPad();
+            updateStarsUI();
+        };
+    </script>
+</body>
+</html>
